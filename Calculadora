@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de custo de marketing</title>
+<style>
+  :root { --fundo:#f3f6fb; --texto:#14213d; --cartao:#ffffff; --borda:#c5cfe0; --destaque:#1f5eff; color-scheme:light dark; }
+  @media (prefers-color-scheme:dark) { :root { --fundo:#0f1726; --texto:#e8eefb; --cartao:#17223a; --borda:#334263; --destaque:#8fb0ff; } }
+  body { margin:0; padding:24px 16px; background:var(--fundo); color:var(--texto); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:720px; margin:auto; }
+  .campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  input { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--borda); border-radius:6px; background:var(--cartao); color:var(--texto); font:inherit; }
+  table { width:100%; margin-top:24px; border-collapse:collapse; background:var(--cartao); }
+  td { padding:10px; border-bottom:1px solid var(--borda); }
+  td:last-child { text-align:right; font-weight:700; color:var(--destaque); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quanto custa sua campanha?</h1>
+  <p>Preencha os valores. O resultado muda enquanto você digita.</p>
+
+  <div class="campos">
+    <label>Anúncios (R$)<input id="anuncios" type="number" min="0" step="any"></label>
+    <label>Ferramentas (R$)<input id="ferramentas" type="number" min="0" step="any"></label>
+    <label>Produção de conteúdo (R$)<input id="producao" type="number" min="0" step="any"></label>
+    <label>Cliques<input id="cliques" type="number" min="0"></label>
+    <label>Leads<input id="leads" type="number" min="0"></label>
+    <label>Clientes conquistados<input id="clientes" type="number" min="0"></label>
+    <label>Receita gerada (R$)<input id="receita" type="number" min="0" step="any"></label>
+  </div>
+
+  <table aria-live="polite"><tbody id="resultado"></tbody></table>
+</main>
+
+<script>
+  // Lê um campo; vazio ou negativo vale 0
+  const valor = id => Math.max(0, Number(document.getElementById(id).value) || 0);
+
+  // Divide sem quebrar quando o divisor é zero
+  const dividir = (a, b) => b > 0 ? a / b : null;
+
+  const reais = n => n === null ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  function calcular() {
+    const anuncios = valor("anuncios");
+    const total = anuncios + valor("ferramentas") + valor("producao");
+    const receita = valor("receita");
+    const roas = dividir(receita, anuncios);
+    const roi = dividir((receita - total) * 100, total);
+
+    const linhas = [
+      ["Custo total", reais(total)],
+      ["CPC (custo por clique)", reais(dividir(anuncios, valor("cliques")))],
+      ["CPL (custo por lead)", reais(dividir(total, valor("leads")))],
+      ["CAC (custo por cliente)", reais(dividir(total, valor("clientes")))],
+      ["ROAS (retorno dos anúncios)", roas === null ? "—" : roas.toFixed(2).replace(".", ",") + "x"],
+      ["ROI", roi === null ? "—" : roi.toFixed(1).replace(".", ",") + "%"]
+    ];
+
+    document.getElementById("resultado").innerHTML =
+      linhas.map(([nome, v]) => `<tr><td>${nome}</td><td>${v}</td></tr>`).join("");
+  }
+
+  document.addEventListener("input", calcular);
+  calcular();
+</script>
+</body>
+</html>
